@@ -1,4 +1,28 @@
 # UbaSearchEngine
+
+## Setup and how to run
+
+All needed packages are already installed in the project `.venv` folder: Flask, NLTK, matplotlib, numpy, Pillow and pytest. The NLTK English stop-word list is also downloaded.
+
+Open a terminal in the project folder `C:\Projects\UbaSearchEngine` and use `.venv\Scripts\python.exe` (or `./.venv/Scripts/python.exe` in Git Bash). The plain `python` command is not the project environment.
+
+* Web search page:
+  ```
+  .venv\Scripts\python.exe web.py
+  ```
+  Then open http://127.0.0.1:5000 in a browser. Press `Ctrl+C` in the terminal to stop the server.
+* Evaluation on all 225 queries (writes `results/`):
+  ```
+  .venv\Scripts\python.exe -m src.run_experiments
+  ```
+* Tests:
+  ```
+  .venv\Scripts\python.exe -m pytest -q
+  ```
+* Command-line examples: `-m src.ranking`, `-m src.feedback`, `-m src.boolean` (use the same Python path).
+
+Note: `requirements.txt` pins older versions for Python 3.11, for example `numpy==2.2.6`. Do not run `pip install -r requirements.txt` with the Python 3.14 `.venv`; pip cannot resolve it. `requirements.txt` also lists packages that the project does not use.
+
 STAGE 2: INDEXING
 
 1. Objective
@@ -53,10 +77,11 @@ Measure retrieval quality on all 225 Cranfield queries with P@10, MAP and nDCG@1
 * `test/test_evaluation.py`, `test/test_boolean.py` - hand-calculated metric checks, Boolean/phrase checks, and a brute-force cross-check of phrase search on the real collection.
 * `src/feedback.py` - Rocchio pseudo-relevance feedback on top of BM25 (M6 improvement, see section 7).
 * `test/test_feedback.py` - checks for weighted BM25 search and Rocchio query expansion.
+* `web.py` and `static/` - Flask web page for searching the collection in a browser (see section 9).
 
 The Boolean/phrase module (`src/boolean.py`) and the TF-IDF ranker (`src/tfidf.py`) use the same index format and the same `[(doc_id, score), ...]` output format as BM25, so every system is evaluated the same way.
 
-Run with `python -m src.run_experiments` from the project root (about 15 seconds). Run all tests with `python -m pytest -q`.
+Run with `.venv\Scripts\python.exe -m src.run_experiments` from the project root (about 15 seconds). Run all tests with `.venv\Scripts\python.exe -m pytest -q`.
 
 ## 3. Evaluation conventions
 
@@ -113,3 +138,11 @@ Boolean set quality (order independent):
 
 * `src/indexer.py` printed `index_size` outside the `if __name__ == "__main__"` block, which raised a `NameError` whenever the module was imported (it broke `test_indexer.py`). The print statements were moved inside the block.
 * `requirements.txt` was missing `matplotlib` (needed for the chart); it was added.
+
+## 9. Web interface
+
+* `web.py` connects the existing page in `static/` (`index.html`, `styles.css`, `app.js`) to the search engine in `src/`.
+* Run `.venv\Scripts\python.exe web.py` from the project root, then open http://127.0.0.1:5000.
+* At start-up the app loads `Data/cran.all.1400` and `Data/inverted_index.json` once. It also builds an unstemmed index for the stemming toggle.
+* `GET /api/search?q=...&model=bm25|tfidf|boolean&stem=1|0&k=10` returns the top results with title, authors, source, score and an abstract snippet.
+* The page shows the top 10 results by default. The model switch selects BM25 (`BM25Ranker`), TF-IDF (`TFIDFRanker`) or Boolean (`BooleanSearcher`). A bad Boolean query returns HTTP 400 with an error message.
