@@ -6,3 +6,4 @@ Boolean OR,unranked,0.0102,0.0167,0.0073
 Boolean phrase pairs,unranked,0.0982,0.1061,0.1152
 "TF-IDF, no stemming",ranked,0.2724,0.3636,0.4624
 "BM25, no stemming",ranked,0.3093,0.4160,0.5239
+BM25 + Rocchio PRF,ranked,0.3333,0.4524,0.5443
