@@ -1,0 +1,4 @@
+system,avg_docs_returned,set_precision,set_recall,set_F1,queries_with_no_result
+Boolean AND,0.1,0.0538,0.0141,0.0199,210
+Boolean OR,898.3,0.0098,0.9619,0.0192,0
+Boolean phrase pairs,108.8,0.1483,0.5696,0.1615,3

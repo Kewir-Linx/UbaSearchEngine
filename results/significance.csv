@@ -1,0 +1,19 @@
+system_A,system_B,metric,mean_diff_A_minus_B,A_wins,B_wins,ties,p_value
+"BM25 (k1=1.5, b=0.75)",TF-IDF + cosine,P@10,+0.0267,73,37,115,0.0001
+"BM25 (k1=1.5, b=0.75)",TF-IDF + cosine,MAP,+0.0515,155,60,10,0.0001
+"BM25 (k1=1.5, b=0.75)",TF-IDF + cosine,nDCG@10,+0.0497,132,61,32,0.0001
+"BM25 (k1=1.5, b=0.75)",Boolean OR,P@10,+0.3067,210,1,14,0.0001
+"BM25 (k1=1.5, b=0.75)",Boolean OR,MAP,+0.4222,222,1,2,0.0001
+"BM25 (k1=1.5, b=0.75)",Boolean OR,nDCG@10,+0.5292,213,1,11,0.0001
+"BM25 (k1=1.5, b=0.75)",Boolean AND,P@10,+0.3071,211,0,14,0.0001
+"BM25 (k1=1.5, b=0.75)",Boolean AND,MAP,+0.4256,222,0,3,0.0001
+"BM25 (k1=1.5, b=0.75)",Boolean AND,nDCG@10,+0.5176,212,1,12,0.0001
+TF-IDF + cosine,Boolean OR,P@10,+0.2800,210,1,14,0.0001
+TF-IDF + cosine,Boolean OR,MAP,+0.3707,221,2,2,0.0001
+TF-IDF + cosine,Boolean OR,nDCG@10,+0.4795,212,1,12,0.0001
+"BM25, no stemming","BM25 (k1=1.5, b=0.75)",P@10,-0.0076,45,56,124,0.2110
+"BM25, no stemming","BM25 (k1=1.5, b=0.75)",MAP,-0.0229,83,130,12,0.0029
+"BM25, no stemming","BM25 (k1=1.5, b=0.75)",nDCG@10,-0.0125,89,96,40,0.1113
+"TF-IDF, no stemming",TF-IDF + cosine,P@10,-0.0178,33,62,130,0.0030
+"TF-IDF, no stemming",TF-IDF + cosine,MAP,-0.0238,84,132,9,0.0004
+"TF-IDF, no stemming",TF-IDF + cosine,nDCG@10,-0.0243,77,111,37,0.0052
