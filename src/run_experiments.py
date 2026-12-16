@@ -13,6 +13,9 @@ Systems compared
     Boolean OR                 (unranked set)                 Stage 4
     Boolean phrase pairs       (unranked set)                 Stage 4
     TF-IDF / BM25 no stemming  (ablation, index rebuilt without stemming)
+    BM25 + Rocchio PRF         (M6 improvement: pseudo-relevance feedback,
+                                top-10 feedback docs, 20 expansion terms,
+                                alpha=1.0, beta=0.75)
 
 Outputs (folder `results/`)
     comparison_table.md / .csv   mean P@10, MAP, nDCG@10 per system
@@ -20,6 +23,7 @@ Outputs (folder `results/`)
     boolean_set_metrics.csv      set precision / recall / F1 / empty queries
     significance.csv             paired randomisation tests
     bm25_parameter_sweep.csv     k1 x b grid
+    rocchio_parameter_sweep.csv  feedback docs x beta grid
     comparison_chart.png         bar chart of the comparison table
 """
 
@@ -35,6 +39,7 @@ from .indexer import load_documents, load_index, build_inverted_index
 from .textproc import tokenize, STOP_WORDS
 from .ranking import BM25Ranker
 from .tfidf import TFIDFRanker
+from .feedback import RocchioFeedbackRanker
 from .boolean import (BooleanSearcher, and_query, or_query,
                       phrase_pair_query)
 from .evaluation import evaluate_system, summarise, to_doc_ids
@@ -155,6 +160,7 @@ def main():
 
     tfidf = TFIDFRanker(index, num_docs=n_docs)
     bm25 = BM25Ranker(index, num_docs=n_docs)
+    rocchio = RocchioFeedbackRanker(bm25)
     tfidf_ns = TFIDFRanker(unstemmed, num_docs=n_docs)
     bm25_ns = BM25Ranker(unstemmed, num_docs=n_docs)
     boolean = BooleanSearcher(index, all_doc_ids=documents.keys())
@@ -168,6 +174,7 @@ def main():
         "Boolean phrase pairs": lambda q: boolean.search(phrase_pair_query(q)),
         "TF-IDF, no stemming": lambda q: tfidf_ns.search(q, use_stemming=False),
         "BM25, no stemming": lambda q: bm25_ns.search(q, use_stemming=False),
+    "BM25 + Rocchio PRF": rocchio.search,
     }
 
     per_query, summaries = {}, {}
@@ -229,7 +236,8 @@ def main():
              ("BM25 (k1=1.5, b=0.75)", "Boolean AND"),
              ("TF-IDF + cosine", "Boolean OR"),
              ("BM25, no stemming", "BM25 (k1=1.5, b=0.75)"),
-             ("TF-IDF, no stemming", "TF-IDF + cosine")]
+             ("TF-IDF, no stemming", "TF-IDF + cosine"),
+             ("BM25 + Rocchio PRF", "BM25 (k1=1.5, b=0.75)")]
     qids = sorted(per_query["TF-IDF + cosine"])
     rows = []
     for first, second in pairs:
@@ -257,6 +265,23 @@ def main():
     write_csv(RESULTS / "bm25_parameter_sweep.csv", ["k1", "b"] + METRICS, sweep)
     top = max(sweep, key=lambda r: float(r[3]))
     print("Best BM25 grid point by MAP: k1={} b={} P@10={} MAP={} nDCG@10={}".format(*top))
+
+    # --- Rocchio pseudo-relevance feedback parameter sweep ----------------
+    feedback_docs_grid = [5, 10, 20]
+    beta_grid = [0.25, 0.5, 0.75, 1.0]
+    rocchio_sweep = []
+    for feedback_docs in feedback_docs_grid:
+        for beta in beta_grid:
+            ranker = RocchioFeedbackRanker(
+                bm25, feedback_docs=feedback_docs, beta=beta)
+            s = summarise(evaluate_system(ranker.search, queries, qrels, k=K))
+            rocchio_sweep.append([feedback_docs, beta] +
+                                 ["{:.4f}".format(s[m]) for m in METRICS])
+    write_csv(RESULTS / "rocchio_parameter_sweep.csv",
+              ["feedback_docs", "beta"] + METRICS, rocchio_sweep)
+    top_prf = max(rocchio_sweep, key=lambda r: float(r[3]))
+    print("Best Rocchio grid point by MAP: feedback_docs={} beta={} "
+          "P@10={} MAP={} nDCG@10={}".format(*top_prf))
 
     make_chart(summaries, RESULTS / "comparison_chart.png")
     print("Results written to", RESULTS.resolve())

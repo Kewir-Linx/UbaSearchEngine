@@ -1,4 +1,28 @@
 # UbaSearchEngine
+
+## Setup and how to run
+
+All needed packages are already installed in the project `.venv` folder: Flask, NLTK, matplotlib, numpy, Pillow and pytest. The NLTK English stop-word list is also downloaded.
+
+Open a terminal in the project folder `C:\Projects\UbaSearchEngine` and use `.venv\Scripts\python.exe` (or `./.venv/Scripts/python.exe` in Git Bash). The plain `python` command is not the project environment.
+
+* Web search page:
+  ```
+  .venv\Scripts\python.exe web.py
+  ```
+  Then open http://127.0.0.1:5000 in a browser. Press `Ctrl+C` in the terminal to stop the server.
+* Evaluation on all 225 queries (writes `results/`):
+  ```
+  .venv\Scripts\python.exe -m src.run_experiments
+  ```
+* Tests:
+  ```
+  .venv\Scripts\python.exe -m pytest -q
+  ```
+* Command-line examples: `-m src.ranking`, `-m src.feedback`, `-m src.boolean` (use the same Python path).
+
+Note: `requirements.txt` pins older versions for Python 3.11, for example `numpy==2.2.6`. Do not run `pip install -r requirements.txt` with the Python 3.14 `.venv`; pip cannot resolve it. `requirements.txt` also lists packages that the project does not use.
+
 STAGE 2: INDEXING
 
 1. Objective
@@ -51,10 +75,13 @@ Measure retrieval quality on all 225 Cranfield queries with P@10, MAP and nDCG@1
 * `src/boolean.py` - Boolean (AND / OR / NOT, brackets) and exact phrase search over the positional index. Phrase matching reproduces the position gaps left by stop-word removal.
 * `src/tfidf.py` - TF-IDF + cosine ranker.
 * `test/test_evaluation.py`, `test/test_boolean.py` - hand-calculated metric checks, Boolean/phrase checks, and a brute-force cross-check of phrase search on the real collection.
+* `src/feedback.py` - Rocchio pseudo-relevance feedback on top of BM25 (M6 improvement, see section 7).
+* `test/test_feedback.py` - checks for weighted BM25 search and Rocchio query expansion.
+* `web.py` and `static/` - Flask web page for searching the collection in a browser (see section 9).
 
 The Boolean/phrase module (`src/boolean.py`) and the TF-IDF ranker (`src/tfidf.py`) use the same index format and the same `[(doc_id, score), ...]` output format as BM25, so every system is evaluated the same way.
 
-Run with `python -m src.run_experiments` from the project root (about 15 seconds). Run all tests with `python -m pytest -q`.
+Run with `.venv\Scripts\python.exe -m src.run_experiments` from the project root (about 15 seconds). Run all tests with `.venv\Scripts\python.exe -m pytest -q`.
 
 ## 3. Evaluation conventions
 
@@ -69,7 +96,8 @@ Run with `python -m src.run_experiments` from the project root (about 15 seconds
 | System | Type | P@10 | MAP | nDCG@10 |
 |---|---|---|---|---|
 | TF-IDF + cosine | ranked | 0.2902 | 0.3874 | 0.4867 |
-| BM25 (k1=1.5, b=0.75) | ranked | **0.3169** | **0.4390** | **0.5364** |
+| BM25 (k1=1.5, b=0.75) | ranked | 0.3169 | 0.4390 | 0.5364 |
+| BM25 + Rocchio PRF | ranked | **0.3333** | **0.4524** | **0.5443** |
 | Boolean AND | unranked | 0.0098 | 0.0134 | 0.0188 |
 | Boolean OR | unranked | 0.0102 | 0.0167 | 0.0073 |
 | Boolean phrase pairs | unranked | 0.0982 | 0.1061 | 0.1152 |
@@ -90,12 +118,31 @@ Boolean set quality (order independent):
 * Boolean retrieval is far behind. Cranfield queries are long natural-language sentences: AND needs every term and returns nothing for 210 of 225 queries, while OR returns about 898 of 1,400 documents on average (recall 0.96, precision 0.01). Phrase pairs are the best Boolean variant because adjacent word pairs are selective but not all-or-nothing.
 * Stemming helps: removing it lowers MAP by 0.024 for both TF-IDF and BM25 (p < 0.01 for MAP in both).
 * BM25 parameter sweep (`results/bm25_parameter_sweep.csv`): the best grid point (k1 = 2.0, b = 0.9) improves MAP by only 0.003 over the defaults. Because it was chosen on the same queries it is a sensitivity analysis, not a tuned result.
+* Rocchio pseudo-relevance feedback (M6 improvement) gives the best results: MAP 0.4524 (+0.0134 over BM25), P@10 0.3333 (+0.0164) and nDCG@10 0.5443 (+0.0079). The paired randomisation test against BM25 gives p = 0.0007 for P@10 and p = 0.0100 for MAP; nDCG@10 is not significant (p = 0.1689).
+* Rocchio parameter sweep (`results/rocchio_parameter_sweep.csv`): smaller feedback sets work better. The best grid point is feedback_docs = 5, beta = 1.0 (MAP 0.4586). Because it was chosen on the same queries it is a sensitivity analysis, not a tuned result.
 
 ## 6. Output files (`results/`)
 
-`comparison_table.md/.csv`, `comparison_chart.png`, `per_query_metrics.csv`, `boolean_set_metrics.csv`, `significance.csv`, `bm25_parameter_sweep.csv`.
+`comparison_table.md/.csv`, `comparison_chart.png`, `per_query_metrics.csv`, `boolean_set_metrics.csv`, `significance.csv`, `bm25_parameter_sweep.csv`, `rocchio_parameter_sweep.csv`.
 
-## 7. Fixes made during this stage
+## 7. M6 improvement: Rocchio pseudo-relevance feedback
+
+* `src/feedback.py` adds `RocchioFeedbackRanker` on top of the BM25 ranker.
+* Step 1: a first-pass BM25 ranking gets the top 10 documents (pseudo-relevant set).
+* Step 2: term vectors use TF-IDF weights `(1 + ln f) * idf`, L2-normalised. The query vector `q0` is moved toward the centroid of the top-10 document vectors: `q_new = alpha * q0 + beta * centroid` (defaults alpha = 1.0, beta = 0.75, no negative feedback).
+* Step 3: the 20 terms with the largest `q_new` weight are kept, and BM25 scores documents with these term weights through `BM25Ranker.search_weighted`.
+* Evaluation: the new system is added to `run_experiments.py` (comparison table, per-query metrics, significance test against BM25, and a sweep over feedback docs x beta).
+* Decision: dense retrieval with sentence-transformers was not used. The project environment has very little free disk space (about 0.9 GB) and the model plus PyTorch need more than that.
+
+## 8. Fixes made during this stage
 
 * `src/indexer.py` printed `index_size` outside the `if __name__ == "__main__"` block, which raised a `NameError` whenever the module was imported (it broke `test_indexer.py`). The print statements were moved inside the block.
 * `requirements.txt` was missing `matplotlib` (needed for the chart); it was added.
+
+## 9. Web interface
+
+* `web.py` connects the existing page in `static/` (`index.html`, `styles.css`, `app.js`) to the search engine in `src/`.
+* Run `.venv\Scripts\python.exe web.py` from the project root, then open http://127.0.0.1:5000.
+* At start-up the app loads `Data/cran.all.1400` and `Data/inverted_index.json` once. It also builds an unstemmed index for the stemming toggle.
+* `GET /api/search?q=...&model=bm25|tfidf|boolean&stem=1|0&k=10` returns the top results with title, authors, source, score and an abstract snippet.
+* The page shows the top 10 results by default. The model switch selects BM25 (`BM25Ranker`), TF-IDF (`TFIDFRanker`) or Boolean (`BooleanSearcher`). A bad Boolean query returns HTTP 400 with an error message.

@@ -82,9 +82,23 @@ class BM25Ranker:
 
         # Same preprocessing as the documents; each unique term counted once.
         terms = list(dict.fromkeys(preprocess(query, use_stemming=use_stemming)))
+        return self.search_weighted({term: 1.0 for term in terms}, top_k=top_k)
+
+    def search_weighted(self, term_weights, top_k=None):
+        """Rank documents for a weighted term query {term: weight}.
+
+        Used by pseudo-relevance feedback (Rocchio), where the expanded
+        query gives every term its own weight. Each term keeps the BM25
+        contribution of search(); the weight multiplies that contribution.
+        Returns [(doc_id, score), ...].
+        """
+        if self.N == 0 or self.avgdl == 0:
+            return []
 
         scores = defaultdict(float)
-        for term in terms:
+        for term, weight in term_weights.items():
+            if weight <= 0:
+                continue
             postings = self.index.get(term)
             if not postings:
                 continue                      # unknown term: skip safely
@@ -92,7 +106,8 @@ class BM25Ranker:
             for doc_id, entry in postings.items():
                 f = entry["frequency"]
                 length_norm = 1 - self.b + self.b * self.doc_len[doc_id] / self.avgdl
-                scores[doc_id] += idf * f * (self.k1 + 1) / (f + self.k1 * length_norm)
+                scores[doc_id] += (weight * idf * f * (self.k1 + 1)
+                                   / (f + self.k1 * length_norm))
 
         # Highest score first; ties broken by document number for stable output.
         ranked = sorted(scores.items(), key=lambda item: (-item[1], int(item[0])))

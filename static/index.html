@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UBaSearch · Mini Search Engine</title>
+<meta name="description" content="UBaSearch: a mini search engine over the Cranfield collection, built for Information Retrieval at NAHPI.">
+<meta name="theme-color" content="#FFF6DA">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script>
+  /* Apply saved theme before paint to avoid a flash */
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('uba-theme'); } catch (e) {}
+    if (!t) t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+</head>
+<body>
+
+<!-- Lucide icon sprite (stroke icons, 24x24) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+    <symbol id="i-plane" viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-search-x" viewBox="0 0 24 24"><path d="m13.5 8.5-5 5"/><path d="m8.5 8.5 5 5"/><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></symbol>
+    <symbol id="i-corner" viewBox="0 0 24 24"><polyline points="9 10 4 15 9 20"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></symbol>
+  </defs>
+</svg>
+
+<!-- Decorative geometric shapes (DevFest-style) -->
+<div class="shapes" aria-hidden="true">
+  <svg class="shape s-circle-blue" data-depth="14" viewBox="0 0 200 200"><circle cx="100" cy="100" r="100" fill="var(--blue)"/></svg>
+  <svg class="shape s-half-yellow" data-depth="-10" viewBox="0 0 200 100"><path d="M0 100a100 100 0 0 1 200 0z" fill="var(--yellow)"/></svg>
+  <svg class="shape s-quarter-red" data-depth="18" viewBox="0 0 160 160"><path d="M0 160V0a160 160 0 0 1 160 160z" fill="var(--red)"/></svg>
+  <svg class="shape s-pill-green" data-depth="-16" viewBox="0 0 220 80"><rect width="220" height="80" rx="40" fill="var(--green)"/></svg>
+  <svg class="shape s-squiggle" data-depth="12" viewBox="0 0 240 60" fill="none" stroke="var(--green)" stroke-width="10" stroke-linecap="round"><path d="M8 40c20-34 36-34 56 0s36 34 56 0 36-34 56 0 36 34 56 0"/></svg>
+  <svg class="shape s-star spin" data-depth="-20" viewBox="0 0 100 100"><path d="M50 0c4 28 22 46 50 50-28 4-46 22-50 50-4-28-22-46-50-50C28 46 46 28 50 0z" fill="var(--red)"/></svg>
+  <svg class="shape s-plus" data-depth="22" viewBox="0 0 100 100"><path d="M38 0h24v38h38v24H62v38H38V62H0V38h38z" fill="var(--blue)"/></svg>
+  <svg class="shape s-tri" data-depth="-12" viewBox="0 0 100 90"><path d="M50 6 94 84H6z" fill="var(--yellow)" stroke="var(--yellow)" stroke-width="10" stroke-linejoin="round"/></svg>
+  <svg class="shape s-brackets" data-depth="16" viewBox="0 0 140 70" fill="none" stroke="var(--ink)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M40 10 10 35l30 25"/><path d="M100 10l30 25-30 25"/><path d="M80 6 60 64" stroke="var(--red)"/></svg>
+  <svg class="shape s-dots" data-depth="-8" viewBox="0 0 120 120"><defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="3.2" fill="var(--ink)" opacity=".28"/></pattern></defs><rect width="120" height="120" fill="url(#dots)"/></svg>
+  <svg class="shape s-ring" data-depth="10" viewBox="0 0 100 100" fill="none" stroke="var(--yellow)" stroke-width="14"><circle cx="50" cy="50" r="38"/></svg>
+</div>
+
+<header class="top">
+  <a class="brand" href="#" aria-label="UBaSearch home" id="home">
+    <svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true">
+      <circle cx="9" cy="9" r="8" fill="var(--blue)"/>
+      <rect x="20" y="1" width="15" height="15" rx="4" fill="var(--red)"/>
+      <path d="M1 35V20a15 15 0 0 1 15 15z" fill="var(--yellow)"/>
+      <path d="M27.5 20 35 34H20z" fill="var(--green)" stroke="var(--green)" stroke-width="2" stroke-linejoin="round"/>
+    </svg>
+    <span>UBa<b>Search</b></span>
+  </a>
+  <div class="top-right">
+    <span class="chip chip-demo" id="demoChip" hidden><svg class="ic"><use href="#i-zap"/></svg>Demo data</span>
+    <span class="chip hide-sm"><svg class="ic"><use href="#i-book-open"/></svg>Cranfield · 1,398 abstracts</span>
+    <button class="icon-btn" id="themeBtn" aria-label="Toggle light and dark theme" title="Toggle theme">
+      <svg class="ic ic-sun"><use href="#i-sun"/></svg>
+      <svg class="ic ic-moon"><use href="#i-moon"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="app">
+  <section class="hero" id="hero">
+    <p class="eyebrow"><svg class="ic"><use href="#i-plane"/></svg>Information Retrieval · NAHPI 2026/2027</p>
+    <h1 class="wordmark" aria-label="UBaSearch">
+      <span class="tile t-blue">U</span><span class="tile t-red">B</span><span class="tile t-yellow">a</span><span class="tile t-green">S</span><span class="tile t-blue">e</span><span class="tile t-red">a</span><span class="tile t-yellow">r</span><span class="tile t-green">c</span><span class="tile t-blue">h</span>
+    </h1>
+    <p class="lede">Ask anything about aerodynamics and flight. Ranked by BM25 and tf-idf, built from scratch in Python.</p>
+  </section>
+
+  <section class="search-wrap" id="searchWrap">
+    <form class="searchbox" id="form" role="search" autocomplete="off">
+      <span class="sb-ring" aria-hidden="true"></span>
+      <svg class="ic sb-icon"><use href="#i-search"/></svg>
+      <input id="q" name="q" type="text" inputmode="search" enterkeyhint="search" spellcheck="false" aria-label="Search query" placeholder="Search the collection" maxlength="300">
+      <button type="button" class="icon-btn sm" id="clearBtn" aria-label="Clear" hidden><svg class="ic"><use href="#i-x"/></svg></button>
+      <kbd class="kbd" id="slashHint">/</kbd>
+      <button class="go" type="submit"><span>Search</span><svg class="ic"><use href="#i-arrow-right"/></svg></button>
+      <div class="history" id="history" hidden role="listbox" aria-label="Recent searches"></div>
+    </form>
+
+    <div class="controls" id="controls">
+      <div class="seg" id="modelSeg" role="radiogroup" aria-label="Ranking model">
+        <span class="seg-thumb"></span>
+        <button type="button" role="radio" aria-checked="true" data-model="bm25">BM25</button>
+        <button type="button" role="radio" aria-checked="false" data-model="tfidf">TF-IDF</button>
+        <button type="button" role="radio" aria-checked="false" data-model="boolean">Boolean</button>
+      </div>
+      <button type="button" class="toggle" id="stemToggle" role="switch" aria-checked="true">
+        <span class="sw"><i></i></span><span>Stemming</span>
+      </button>
+    </div>
+
+    <div class="suggest" id="suggest" aria-label="Try a search">
+      <span class="suggest-label"><svg class="ic"><use href="#i-sparkles"/></svg>Try</span>
+    </div>
+  </section>
+
+  <section class="results-area" id="resultsArea" hidden>
+    <div class="results-grid">
+      <div class="col-main">
+        <div class="statline" id="statline" aria-live="polite"></div>
+        <div class="list" id="list"></div>
+        <div class="more-wrap"><button class="btn-more" id="moreBtn" hidden><span>Show more</span><svg class="ic"><use href="#i-chevron-down"/></svg></button></div>
+      </div>
+      <aside class="col-side" id="side">
+        <div class="panel p-blue">
+          <h2><svg class="ic"><use href="#i-sliders"/></svg>Query analysis</h2>
+          <p class="panel-sub">Terms after tokenising, stop-word removal and stemming.</p>
+          <div class="terms" id="terms"></div>
+          <dl class="kv">
+            <div><dt>Model</dt><dd id="kvModel">BM25</dd></div>
+            <div><dt>Stemming</dt><dd id="kvStem">On</dd></div>
+            <div><dt>Time</dt><dd id="kvTime">0 ms</dd></div>
+          </dl>
+        </div>
+        <div class="panel p-green">
+          <h2><svg class="ic"><use href="#i-code"/></svg>Boolean syntax</h2>
+          <ul class="syntax">
+            <li><code>wing AND flow</code><span>both terms</span></li>
+            <li><code>shock OR wave</code><span>either term</span></li>
+            <li><code>heat NOT plate</code><span>exclude a term</span></li>
+            <li><code>"boundary layer"</code><span>exact phrase</span></li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span class="dots"><i class="d-blue"></i><i class="d-red"></i><i class="d-yellow"></i><i class="d-green"></i></span>
+  <span>UBaSearch · Department of Computer Engineering · The University of Bamenda</span>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
