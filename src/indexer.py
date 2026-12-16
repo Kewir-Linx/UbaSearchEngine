@@ -107,6 +107,5 @@ if __name__ == "__main__":
     loaded_index = load_index("Data/inverted_index.json")
     print("Reloaded vocabulary size:", len(loaded_index))
     index_size = os.path.getsize("Data/inverted_index.json")
-
-print("Index storage size:", index_size, "bytes")
-print("Index storage size:", round(index_size / 1024, 2), "KB")
+    print("Index storage size:", index_size, "bytes")
+    print("Index storage size:", round(index_size / 1024, 2), "KB")
