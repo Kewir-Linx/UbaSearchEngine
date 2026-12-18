@@ -174,14 +174,22 @@
     var ctl = ('AbortController' in window) ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctl) ctl.abort(); }, ms);
     return fetch(url, { signal: ctl ? ctl.signal : undefined, headers: { Accept: 'application/json' } })
-      .then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+      .then(function (r) {
+        clearTimeout(timer);
+        if (r.status === 400) {            // the server rejected the query (e.g. bad Boolean syntax)
+          return r.json().then(function (j) { var e = new Error('bad query'); e.apiError = (j && j.error) || 'Invalid query'; throw e; });
+        }
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      });
   }
 
   function runQuery(q) {
     var params = new URLSearchParams({ q: q, model: state.model, stem: state.stem ? '1' : '0', k: String(state.k) });
     return fetchJSON(API + '?' + params.toString(), 5000)
       .then(function (d) { if (!d || !Array.isArray(d.results)) throw new Error('bad payload'); state.demo = false; return d; })
-      .catch(function () {
+      .catch(function (err) {
+        if (err && err.apiError) { state.demo = false; return { error: err.apiError, results: [], terms: [] }; }
         state.demo = true;
         return new Promise(function (res) { setTimeout(function () { res(Demo.search(q, state.model, state.stem, state.k)); }, reduced ? 0 : 380); });
       });
@@ -205,7 +213,7 @@
       if (id !== state.req) return;
       el.go.classList.remove('busy');
       el.demo.hidden = !state.demo;
-      pushHistory(q);
+      if (!data.error) pushHistory(q);
       render(data, append);
     });
   }
@@ -234,6 +242,14 @@
   }
 
   function render(data) {
+    if (data.error) {
+      state.shown = 0;
+      el.list.innerHTML = '<div class="empty">' + icon('search-x') + '<h3>Check your query</h3><p>' + esc(data.error) + '</p></div>';
+      el.stat.innerHTML = '';
+      el.terms.innerHTML = '<span class="panel-sub">No terms.</span>';
+      el.more.hidden = true;
+      return;
+    }
     var results = data.results || [];
     var terms = normTerms(data);
     var hl = (data.highlight && data.highlight.length ? data.highlight : terms.filter(function (t) { return !t.dropped; }).map(function (t) { return t.term; }));
